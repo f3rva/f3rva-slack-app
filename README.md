@@ -103,34 +103,25 @@ python app.py
 
 This Slack App serves two key regional roles:
 1. **Compliance Scanner (Pester Bot):** Scans active members, audits profile ICE descriptions, and sends reminder DMs.
-2. **Website Authentication & Backblast Publishing (`f3rva-api` & `f3rva-website`):** Enables 1-click **Sign in with Slack** (OpenID Connect) for members to log into `f3rva.org`, and automatically posts formatted backblast summary cards to the regional `#backblasts` channel.
+2. **Website Authentication & Backblast Publishing (`f3rva-api` & `f3rva-website`):** Enables **Sign in with Slack** via a 6-digit Slack DM verification code so members can log into `f3rva.org` without mobile Universal Link redirect loops, and automatically posts formatted backblast summary cards to `#backblasts`.
 
 To configure the app on the [Slack API Portal](https://api.slack.com/apps):
 
-### 1. OAuth & Permissions: Redirect URLs
-Navigate to **Features** > **OAuth & Permissions** > **Redirect URLs** and add the website OAuth callback endpoints:
-* `https://f3rva.org/auth/slack/callback` (Production)
-* `https://dev.f3rva.org/auth/slack/callback` (Development)
-* `http://localhost:5173/auth/slack/callback` (Local frontend dev)
-
-Click **Save URLs**.
-
-### 2. Scopes
+### 1. Scopes
 * **Bot Token Scopes**:
   * `users:read`: Allows fetching the active workspace member directory.
   * `users.profile:read`: Allows inspecting standard "What I do" (Title) and custom profile fields.
-  * `chat:write`: Allows sending reminder DMs to members and dispatching backblast cards to `#backblasts`.
-  * `users:read.email`: Allows retrieving each member's email address for SES email alerts.
+  * `chat:write`: Allows sending 6-digit sign-in code DMs, compliance reminder DMs, and `#backblasts` / `#1st-f-fitness` cards.
+  * `users:read.email`: Required to resolve members by email during website sign-in (`users.lookupByEmail`) and SES alerts.
 * **User Token Scopes**:
   * `admin` *(Optional but recommended)*: Grants permissions to query `team.billableInfo` for active billing filtering.
-  * *Note: Do NOT add `openid`, `profile`, or `email` here as static workspace scopes. OpenID Connect scopes are requested dynamically during user sign-in via the authorize URL.*
+  * *Note: Frontend OAuth Redirect URLs (`/auth/slack/callback`) are no longer required for `f3rva-website` sign-in.*
 
-### 3. Channel Membership
+### 2. Channel Membership
 * In the Slack workspace, invite the bot to the backblasts channel: `/invite @<bot_name>` in `#backblasts`.
 
-### 4. Install / Reinstall to Workspace
+### 3. Install / Reinstall to Workspace
 * Click **Install (or Reinstall) to Workspace** to generate your `SLACK_BOT_TOKEN` (`xoxb-`) and `SLACK_USER_TOKEN` (`xoxp-`).
-* Obtain your **Client ID** and **Client Secret** under **Settings** > **Basic Information** > **App Credentials**.
 
 ---
 
@@ -169,11 +160,11 @@ Before deploying the stacks via CDK or integrating with `f3rva-api`, provision t
 #### Website Authentication & Backblast Integration Parameters (`f3rva-api`)
 | Parameter Name | Type | Recommended Value (Dev) | Description |
 | :--- | :--- | :--- | :--- |
-| `/f3rva/{env}/slack_client_id` | `String` | `11191764578630.11224289195056` | Slack App Client ID from Basic Information. |
-| `/f3rva/{env}/slack_client_secret` | `SecureString` | `your-slack-client-secret` | Slack App Client Secret from Basic Information. |
 | `/f3rva/{env}/slack_allowed_team_id` | `String` | `T0B5MNGH0JJ` | Allowed Slack Team/Workspace ID to restrict authentication. |
 | `/f3rva/{env}/slack_backblast_channel_id` | `String` | `C0B5NK4E44V` | Target Slack Channel ID for automated backblast summary cards. |
 | `/f3rva/{env}/backblast_url_prefix` | `String` | `https://dev.f3rva.org` | Base URL prefix for backblast permalinks (`https://f3rva.org` in prod). |
+| `/f3rva/{env}/slack_client_id` | `String` | *(Deprecated)* | Legacy Slack OAuth Client ID (scheduled for removal). |
+| `/f3rva/{env}/slack_client_secret` | `SecureString` | *(Deprecated)* | Legacy Slack OAuth Client Secret (scheduled for removal). |
 
 *(Replace `{env}` in the path with `dev` or `prod` depending on the environment stack. Underscores are the native naming convention).*
 
